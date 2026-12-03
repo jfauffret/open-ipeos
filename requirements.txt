@@ -1,0 +1,7 @@
+# Dépendances du SERVEUR (python -m server.app) — versions épinglées, validées ensemble.
+# Protocole : aucune dépendance (sockets + XML en pur Python, cf ipeos/protocol.py).
+# Mettre à jour volontairement : modifier ces versions, lancer les tests, puis commiter.
+fastapi==0.165.0
+starlette==1.10.0
+pydantic==2.14.4
+uvicorn==0.54.0

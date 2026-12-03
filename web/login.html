@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>IPEOS — Connexion</title>
+<style>
+  /* Mêmes palettes que index.html (thème choisi mémorisé dans localStorage). */
+  :root{ --bg:#f4f5f7; --card:#fff; --ink:#1b1f24; --muted:#6b7280; --line:#e4e7eb;
+    --accent:#2563eb; --accent-ink:#fff; --alarm:#dc2626; }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme]){
+    --bg:#15181d; --card:#1e2329; --ink:#e8eaed; --muted:#9aa4b2; --line:#2b323b;
+    --accent:#60a5fa; --alarm:#f87171; }}
+  :root[data-theme="clair"]{ --bg:#f4f5f7; --card:#fff; --ink:#1b1f24; --muted:#6b7280;
+    --line:#e4e7eb; --accent:#2563eb; --alarm:#dc2626; }
+  :root[data-theme="sombre"]{ --bg:#15181d; --card:#1e2329; --ink:#e8eaed; --muted:#9aa4b2;
+    --line:#2b323b; --accent:#60a5fa; --alarm:#f87171; }
+  :root[data-theme="neon"]{ --bg:#0b0f14; --card:#111820; --ink:#e6fbff; --muted:#7c93a3;
+    --line:#1d2a33; --accent:#22d3ee; --accent-ink:#04222a; --alarm:#fb7185; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;
+    font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px}
+  form{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:22px 20px;display:flex;flex-direction:column;gap:12px}
+  h1{font-size:20px;margin:0} p{margin:0;color:var(--muted);font-size:13.5px}
+  label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted)}
+  input{font:inherit;font-size:16px;padding:11px 12px;border-radius:9px;border:1px solid var(--line);
+    background:var(--bg);color:var(--ink)}
+  input:focus{outline:2px solid var(--accent);border-color:transparent}
+  button{font:inherit;font-weight:600;padding:12px;border-radius:10px;border:0;
+    background:var(--accent);color:var(--accent-ink);cursor:pointer;margin-top:4px}
+  button:disabled{opacity:.6;cursor:wait}
+  #err{color:var(--alarm);font-size:13.5px;min-height:1.2em}
+</style>
+<script>
+  try{ const t=localStorage.getItem('ipeos_theme'); if(t) document.documentElement.setAttribute('data-theme',t); }catch(e){}
+</script>
+</head>
+<body>
+<form id="f" autocomplete="on">
+  <h1>🔐 Alarme IPEOS</h1>
+  <p>Connectez-vous avec votre compte. La connexion reste active 30 jours sur cet appareil.</p>
+  <label for="name">Nom
+    <input id="name" name="username" autocomplete="username" autocapitalize="none" required></label>
+  <label for="password">Mot de passe
+    <input id="password" name="password" type="password" autocomplete="current-password" required></label>
+  <button id="go" type="submit">Se connecter</button>
+  <div id="err" role="alert"></div>
+</form>
+<script>
+// Retour à la page demandée, uniquement vers ce site (pas de redirection ouverte).
+function nextUrl(){
+  const n = new URLSearchParams(location.search).get('next') || '/';
+  return n.startsWith('/') && !n.startsWith('//') ? n : '/';
+}
+document.getElementById('f').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const go=document.getElementById('go'), err=document.getElementById('err');
+  go.disabled=true; err.textContent='';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:document.getElementById('name').value,
+                           password:document.getElementById('password').value})});
+    if(r.ok){ location.replace(nextUrl()); return; }
+    const j=await r.json().catch(()=>({}));
+    err.textContent=j.error||('Erreur '+r.status);
+  }catch(x){ err.textContent='Serveur injoignable.'; }
+  go.disabled=false;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  // Ouvrir avec : code ipeos-server.code-workspace
+  // Les réglages, lancements et tâches sont dans .vscode/ (valables aussi avec « code . »).
+  "folders": [
+    { "name": "ipeos-server", "path": "." }
+  ],
+  "settings": {
+    "window.title": "IPEOS — ${activeEditorShort}${separator}${rootName}"
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-python.python",
+      "ms-python.debugpy",
+      "ms-python.vscode-pylance",
+      "charliermarsh.ruff"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+# Contrôle statique (CI) : erreurs « pyflakes » uniquement — imports / variables
+# inutilisés, noms indéfinis, f-strings vides… Pas de règle de style imposée.
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = ["F"]

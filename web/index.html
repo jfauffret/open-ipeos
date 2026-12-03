@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>IPEOS — Alarme</title>
+<style>
+  /* ---- Palettes (thèmes au choix) ---- */
+  :root{
+    --bg:#f4f5f7; --card:#fff; --ink:#1b1f24; --muted:#6b7280; --line:#e4e7eb;
+    --accent:#2563eb; --accent-ink:#fff; --ok:#16a34a; --alarm:#dc2626; --fault:#ea580c;
+    --bat:#d97706; --loss:#6b7280; --bypass:#7c3aed; --chip:#eef2f7; --navbg:#ffffffee;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme]){
+    --bg:#15181d; --card:#1e2329; --ink:#e8eaed; --muted:#9aa4b2; --line:#2b323b;
+    --accent:#60a5fa; --ok:#22c55e; --alarm:#f87171; --fault:#fb923c; --bat:#fbbf24;
+    --loss:#9aa4b2; --chip:#272e37; --navbg:#1a1f25ee;
+  }}
+  :root[data-theme="clair"]{ --bg:#f4f5f7; --card:#fff; --ink:#1b1f24; --muted:#6b7280;
+    --line:#e4e7eb; --accent:#2563eb; --ok:#16a34a; --alarm:#dc2626; --fault:#ea580c;
+    --bat:#d97706; --loss:#6b7280; --chip:#eef2f7; --navbg:#ffffffee; }
+  :root[data-theme="sombre"]{ --bg:#15181d; --card:#1e2329; --ink:#e8eaed; --muted:#9aa4b2;
+    --line:#2b323b; --accent:#60a5fa; --ok:#22c55e; --alarm:#f87171; --fault:#fb923c;
+    --bat:#fbbf24; --loss:#9aa4b2; --chip:#272e37; --navbg:#1a1f25ee; }
+  :root[data-theme="neon"]{ --bg:#0b0f14; --card:#111820; --ink:#e6fbff; --muted:#7c93a3;
+    --line:#1d2a33; --accent:#22d3ee; --accent-ink:#04222a; --ok:#34d399; --alarm:#fb7185;
+    --fault:#fbbf24; --bat:#fbbf24; --loss:#64748b; --bypass:#a78bfa; --chip:#14202a; --navbg:#0d141bee; }
+
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);
+    font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  .wrap{max-width:760px;margin:0 auto;padding:14px 16px}
+
+  /* ---- Barre d'app ---- */
+  header{position:sticky;top:0;z-index:10;background:var(--navbg);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
+  .bar{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+  h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px}
+  .grow{margin-left:auto}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+    background:var(--chip);font-size:12.5px;white-space:nowrap}
+  .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .muted{color:var(--muted)}
+
+  /* ---- Cartes & sections ---- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .card + .card{margin-top:12px}
+  h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    margin:4px 2px 10px;font-weight:700}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+  /* ---- Boutons ---- */
+  .btn{appearance:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);
+    border-radius:11px;padding:11px 14px;cursor:pointer;font-size:14px;font-weight:600;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
+  .btn:active{transform:scale(.98)}
+  .btn.block{width:100%}
+  .btn.accent{background:var(--accent);color:var(--accent-ink,#fff);border-color:transparent}
+  .btn.danger{background:var(--alarm);color:#fff;border-color:transparent}
+  .btn.good{background:var(--ok);color:#fff;border-color:transparent}
+  .btn.warn{background:var(--fault);color:#fff;border-color:transparent}
+  .btn.sm{min-height:38px;padding:8px 12px;font-size:13px;border-radius:9px}
+  .btn[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+
+  /* ---- État (accueil) ---- */
+  .statewrap{text-align:center;padding:6px 0 2px}
+  .bigstate{font-size:26px;font-weight:800;margin:6px 0 2px}
+  .bigstate.armed{color:var(--alarm)} .bigstate.stay{color:var(--fault)} .bigstate.disarmed{color:var(--ok)}
+  .substate{font-size:13px}
+  .armgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:14px}
+  .kpis{display:flex;gap:10px;margin-top:12px}
+  .kpi{flex:1;background:var(--chip);border-radius:11px;padding:10px;text-align:center}
+  .kpi b{display:block;font-size:20px} .kpi span{font-size:11.5px;color:var(--muted)}
+
+  /* ---- Zones ---- */
+  .zone{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 7px;margin-bottom:8px}
+  .zone input{font-size:13.5px;padding:8px 10px;margin-top:6px}
+  .zone.alarm{border:2.5px solid var(--alarm);box-shadow:0 0 0 4px rgba(220,38,38,.30);animation:flash 1.1s ease-in-out infinite}
+  @keyframes flash{50%{box-shadow:0 0 0 10px rgba(220,38,38,.14)}}
+  /* bannière d'alarme en accueil */
+  .alarmbanner{display:none;background:var(--alarm);color:#fff;border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:12px;box-shadow:0 0 0 2px rgba(220,38,38,.4);animation:flash 1.1s ease-in-out infinite}
+  .alarmbanner.show{display:block}
+  .alarmbanner .t{font-size:17px;font-weight:800;display:flex;align-items:center;gap:9px}
+  .alarmbanner .zlist{margin-top:7px;font-size:14px;font-weight:600}
+  .znum{font-weight:700;font-size:12px;color:var(--muted)}
+  .badges{display:inline-flex;gap:6px;flex-wrap:wrap;margin:0;min-height:0}
+  .kindbox:empty{display:none}
+  .b{font-size:11.5px;padding:2px 8px;border-radius:6px;color:#fff;white-space:nowrap;font-weight:600}
+  .b.ok{background:var(--ok)} .b.alarm{background:var(--alarm)} .b.fault{background:var(--fault)}
+  .b.bat{background:var(--bat)} .b.loss{background:var(--loss)} .b.bypass{background:var(--bypass)}
+  .b.kind{background:#0891b2}
+  .sirenbox{margin-left:auto;display:inline-flex;align-items:center}
+  .siren-ic{font-size:18px;line-height:1;display:inline-flex;align-items:center}
+  .siren-ic .sfx{font-size:12px;color:var(--muted);margin-left:1px;font-weight:700}
+  input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:10px;margin-top:7px;font-size:15px}
+  input:focus{outline:2px solid var(--accent);border-color:transparent}
+  label.fld{display:block;margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .save{display:block;font-size:11.5px;color:var(--ok);margin-top:4px;opacity:0;
+    max-height:0;overflow:hidden;transition:opacity .2s,max-height .2s}
+  .save.show{opacity:1;max-height:18px}
+  .sync{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+  .sync:empty{display:none}
+  .sync .ok{color:var(--ok)} .sync .warn{color:var(--alarm)}
+  .syncbtn{font:inherit;font-size:11.5px;padding:3px 8px;border-radius:7px;border:1px solid var(--accent);
+    background:transparent;color:var(--accent);cursor:pointer}
+
+  .hint{background:var(--card);border:1px dashed var(--accent);border-radius:11px;padding:11px 13px;
+    margin-bottom:12px;font-size:13.5px}
+  .evt{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+    margin-bottom:7px;font-size:13px;display:flex;gap:10px;align-items:baseline}
+  .evt .z{font-weight:700;color:var(--accent)}
+  .evt .z .zn{font-weight:500}
+  .evt .t{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  /* ---- Navigation basse ---- */
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--navbg);backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  nav button{flex:1;border:none;background:transparent;color:var(--muted);font-size:11px;font-weight:600;
+    padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ic{font-size:20px;line-height:1}
+  nav button.on{color:var(--accent)}
+  .view{display:none} .view.on{display:block}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  .theme-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>IPEOS</h1>
+    <span id="conn" class="pill"><span class="dot" style="background:var(--muted)"></span>…</span>
+    <span class="grow"></span>
+    <span id="clock" class="pill muted" title="Heure de la centrale">🕑 —</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ======= ACCUEIL / ÉTAT ======= -->
+  <section id="v-home" class="view on">
+    <div id="alarmBanner" class="alarmbanner" role="alert"></div>
+    <div class="card statewrap">
+      <div id="bigstate" class="bigstate">—</div>
+      <div id="substate" class="substate muted">en attente de la centrale…</div>
+      <div class="armgrid">
+        <button class="btn danger" data-act="ARM">🔒 Armer</button>
+        <button class="btn warn" data-act="STAY">🏠 Partiel</button>
+        <button class="btn good" data-act="DISARM">🔓 Désarmer</button>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="kZones">—</b><span>zones vues</span></div>
+        <div class="kpi"><b id="kAlarm">—</b><span>en alarme</span></div>
+        <div class="kpi"><b id="kFault">—</b><span>anomalies</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row"><b>Sirène</b><span class="grow"></span><span id="sirenState" class="muted">…</span></div>
+      <div class="row" style="margin-top:10px">
+        <button id="sirenCut" class="btn warn sm">🔇 Couper</button>
+        <button id="sirenRestore" class="btn good sm">🔊 Rétablir</button>
+      </div>
+      <div class="note">La coupure met la durée de sirène à 0 : elle ne retentit plus, même armée, jusqu'au rétablissement.</div>
+    </div>
+  </section>
+
+  <!-- ======= ZONES ======= -->
+  <section id="v-zones" class="view">
+    <div class="card" style="padding:12px 14px">
+      <div class="row">
+        <b>Zones</b><span id="zcount" class="muted"></span>
+        <span class="grow"></span>
+        <button id="wt" class="btn sm" aria-pressed="false">🔎 Test détecteurs</button>
+      </div>
+    </div>
+    <div id="hint" class="hint" style="display:none;margin-top:12px">
+      <b>Mode test détecteurs actif.</b> Désarmée, la centrale ignore un simple mouvement :
+      pour un volumétrique, <b>ouvre son capot</b> (autoprotection) — la zone passe en
+      « ALARME » et remonte en haut. Pour un détecteur d'ouverture, coupe la sirène, <b>arme</b>,
+      puis ouvre le contact.
+    </div>
+    <div id="zones" style="margin-top:12px"></div>
+  </section>
+
+  <!-- ======= HISTORIQUE ======= -->
+  <section id="v-history" class="view">
+    <div class="card" style="padding:12px 14px;margin-bottom:12px"><b>Historique des événements</b>
+      <div class="note">Armements, désarmements et alarmes de zone, détectés en direct par le serveur et enregistrés au fil de l'eau (la centrale ne tient pas de journal interne lisible).</div>
+    </div>
+    <div id="events"><div class="muted">Aucun événement.</div></div>
+  </section>
+
+  <!-- ======= RÉGLAGES ======= -->
+  <section id="v-settings" class="view">
+    <div class="card">
+      <h2>Tempos de la centrale</h2>
+      <label class="fld">Délai d'entrée (s)<input id="inDelay" type="number" min="0" max="600" inputmode="numeric"></label>
+      <label class="fld">Délai de sortie (s)<input id="outDelay" type="number" min="0" max="600" inputmode="numeric"></label>
+      <label class="fld">Durée de sirène (s)<input id="alarmTime" type="number" min="0" max="3600" inputmode="numeric"></label>
+      <button id="saveSettings" class="btn accent block" style="margin-top:14px">💾 Enregistrer les tempos</button>
+      <span id="settingsSave" class="save">enregistré ✓</span>
+      <div class="note">Écrit dans la centrale (lecture-modif-écriture). Seuls les champs modifiés changent.</div>
+    </div>
+
+    <div class="card">
+      <h2>Notifications</h2>
+      <button id="notifyTest" class="btn accent block">🔔 Envoyer une notification de test</button>
+      <div id="notifyOut" class="note">Alarme (sirène), armement, défauts des détecteurs : envoyés sur l'appli ntfy (IPEOS_ALERT_URL) et/ou en SMS Free Mobile (IPEOS_SMS_FREE). Le test part sur tous les canaux.</div>
+    </div>
+
+    <div class="card">
+      <h2>Apparence</h2>
+      <div class="theme-opts">
+        <button class="btn sm" data-theme="">🌓 Auto (système)</button>
+        <button class="btn sm" data-theme="clair">☀️ Clair</button>
+        <button class="btn sm" data-theme="sombre">🌙 Sombre</button>
+        <button class="btn sm" data-theme="neon">⚡ Néon</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Température</h2>
+      <button id="tempRead" class="btn accent block">🌡️ Lire la température</button>
+      <div id="tempOut" class="note">Lecture au démarrage, puis à la demande.</div>
+    </div>
+
+    <div class="card">
+      <h2>Infos</h2>
+      <div class="row"><span class="muted">Centrale</span><span class="grow"></span><span id="iConn">—</span></div>
+      <div class="row" style="margin-top:6px"><span class="muted">Heure centrale</span><span class="grow"></span><span id="iTime">—</span></div>
+      <div class="row" style="margin-top:6px"><span class="muted">Zones totales</span><span class="grow"></span><span id="iTotal">—</span></div>
+      <div class="row" id="account" style="margin-top:6px" hidden><span class="muted">Compte</span><span class="grow"></span><span id="iUser">—</span>
+        <button id="logout" class="btn sm" style="margin-left:10px">Se déconnecter</button></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-view="home" class="on"><span class="ic">🏠</span>État</button>
+  <button data-view="zones"><span class="ic">🧩</span>Zones</button>
+  <button data-view="history"><span class="ic">📜</span>Historique</button>
+  <button data-view="settings"><span class="ic">⚙️</span>Réglages</button>
+</nav>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const KINDS = {volumetrique:'Volumétrique', ouverture:'Ouverture', autre:'Autre'};
+const editing = new Set();
+let lastState = null, walktest = false;
+
+/* ---------- Thème ---------- */
+function applyTheme(t){
+  if(t) document.documentElement.setAttribute('data-theme',t);
+  else document.documentElement.removeAttribute('data-theme');
+  $$('[data-theme]').forEach(b=>b.setAttribute('aria-pressed', (b.dataset.theme||'')===(t||'')));
+  try{ localStorage.setItem('ipeos_theme', t||''); }catch(e){}
+}
+(function initTheme(){ let t=''; try{ t=localStorage.getItem('ipeos_theme')||''; }catch(e){} applyTheme(t); })();
+$$('[data-theme]').forEach(b=> b.onclick=()=>applyTheme(b.dataset.theme||''));
+
+/* ---------- Navigation ---------- */
+$$('nav button').forEach(b=> b.onclick=()=>{
+  const v=b.dataset.view;
+  $$('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  $$('.view').forEach(x=>x.classList.toggle('on', x.id==='v-'+v));
+});
+
+/* ---------- Réseau ---------- */
+// Session expirée ou fermée (déconnexion, changement de mot de passe) : retour à la
+// page de connexion, puis à cette page.
+function toLogin(){ location.href='/login?next='+encodeURIComponent(location.pathname); }
+async function postJSON(url, body){
+  const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===401){ toLogin(); throw new Error('connexion requise'); }
+  if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.error||('HTTP '+r.status)); }
+  return r.json();
+}
+
+/* ---------- Sirène (accueil) ---------- */
+const DEFAULT_SIREN = 180;
+function savedSiren(){ try{ return parseInt(localStorage.getItem('ipeos_siren'))||DEFAULT_SIREN; }catch(e){ return DEFAULT_SIREN; } }
+function rememberSiren(v){ try{ if(v>0) localStorage.setItem('ipeos_siren', v); }catch(e){} }
+$('#sirenCut').onclick = async () => {
+  const cur = lastState && lastState.siren_seconds; if(cur>0) rememberSiren(cur);
+  if(!confirm('Couper la sirène ?\nElle ne retentira plus, même armée, jusqu\'au rétablissement.')) return;
+  try{ await postJSON('/api/siren',{seconds:0}); tick(); }catch(e){ alert('Échec : '+e.message); }
+};
+$('#sirenRestore').onclick = async () => {
+  const v = savedSiren();
+  if(!confirm('Rétablir la sirène à '+v+' s ?')) return;
+  try{ await postJSON('/api/siren',{seconds:v}); tick(); }catch(e){ alert('Échec : '+e.message); }
+};
+$$('[data-act]').forEach(b=> b.onclick = async () => {
+  const act=b.dataset.act;
+  const lbl={ARM:'ARMER (total)',STAY:'armer en partiel',DISARM:'désarmer'}[act];
+  if(act!=='DISARM' && (!lastState || lastState.siren_seconds>0) &&
+     !confirm('La sirène n\'est pas coupée. '+lbl.toUpperCase()+' quand même ?')) return;
+  if(!confirm('Confirmer : '+lbl+' ?')) return;
+  try{ await postJSON('/api/alarm',{action:act}); tick(); }catch(e){ alert('Échec : '+e.message); }
+});
+
+/* ---------- Réglages système ---------- */
+// Valeurs « en attente » : après Enregistrer, on garde affichée la valeur demandée
+// (et on ignore l'état lu) jusqu'à ce que la centrale confirme la nouvelle valeur,
+// pour éviter que l'ancienne valeur réapparaisse quelques secondes (le temps de
+// l'aller-retour SetSys -> GetSys). Clé UI -> {val, until}.
+let pendingSettings={};
+$('#saveSettings').onclick = async () => {
+  const body={
+    in_delay:parseInt($('#inDelay').value), out_delay:parseInt($('#outDelay').value),
+    alarm_time:parseInt($('#alarmTime').value)
+  };
+  Object.keys(body).forEach(k=>{ if(Number.isNaN(body[k])) delete body[k]; });
+  // map clé API -> champ d'état renvoyé par /api/state
+  const stateKey={in_delay:'in_delay', out_delay:'out_delay', alarm_time:'siren_seconds'};
+  const until=Date.now()+12000;
+  Object.keys(body).forEach(k=>{ pendingSettings[stateKey[k]]={val:body[k], until}; });
+  try{
+    await postJSON('/api/settings', body);
+    const s=$('#settingsSave'); s.classList.add('show'); setTimeout(()=>s.classList.remove('show'),1400);
+    tick();
+  }catch(e){ pendingSettings={}; alert('Échec : '+e.message); }
+};
+// Renvoie la valeur à afficher pour un champ : la valeur en attente tant qu'elle
+// n'est pas confirmée (et non expirée), sinon la valeur lue sur la centrale.
+function settleSetting(stateKey, stVal){
+  const p=pendingSettings[stateKey];
+  if(!p) return stVal;
+  if(Date.now()>p.until || stVal===p.val){ delete pendingSettings[stateKey]; return stVal; }
+  return p.val;
+}
+
+/* ---------- Notifications ---------- */
+$('#notifyTest').onclick = async () => {
+  $('#notifyOut').textContent='Envoi…';
+  try{ await postJSON('/api/notify/test',{}); $('#notifyOut').textContent='Envoyée ✓ : vérifier le téléphone.'; }
+  catch(e){ $('#notifyOut').textContent='Échec : '+e.message; }
+};
+
+/* ---------- Température (à la demande) ---------- */
+$('#tempRead').onclick = async () => {
+  $('#tempOut').textContent='Lecture en cours…';
+  try{ await postJSON('/api/temperature/read',{}); setTimeout(tick,1200); }
+  catch(e){ $('#tempOut').textContent='Échec : '+e.message; }
+};
+function renderTemp(st){
+  if(!st.temperature_ts) return;            // aucune lecture déclenchée
+  const tb=$('#tempOut'), t=st.temperature;
+  if(t && t.length){
+    const fmtU=u=>{u=(u||'C').toUpperCase(); return u==='C'?'°C':(u==='F'?'°F':(u?' '+u:'°C'));};
+    const when=st.temperature_ts?('<div class="muted" style="margin-top:4px;font-size:12px">mesure du '
+      +esc(fmtDateTime(st.temperature_ts))+'</div>'):'';
+    tb.innerHTML = t.map(r=>'🌡️ '+(r.num?('capteur '+esc(String(r.num))+' : '):'')
+      +'<b>'+esc(String(r.value))+' '+esc(fmtU(r.unit))+'</b>').join('<br>')+when;
+  } else {
+    tb.innerHTML='Réponse reçue mais vide/illisible — cette commande n\'est sans doute pas '
+      +'supportée dans ce mode. <details><summary>Voir le brut</summary>'
+      +'<code style="font-size:11px;word-break:break-all">'+esc(st.temperature_raw||'(vide)')+'</code></details>';
+  }
+}
+
+/* ---------- Test détecteurs ---------- */
+$('#wt').onclick = () => {
+  walktest=!walktest;
+  $('#wt').setAttribute('aria-pressed', walktest);
+  $('#hint').style.display = walktest?'block':'none';
+  render(lastState);
+};
+
+/* ---------- Rendu ---------- */
+// Échappe TOUT texte venant du serveur avant insertion dans innerHTML / un attribut.
+const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]); }
+function badge(flag){
+  const map={alarm:['alarm','ALARME'],fault:['fault','DÉFAUT'],low_battery:['bat','PILE FAIBLE'],
+    rf_loss:['loss','PERTE RADIO'],bypass:['bypass','BYPASS'],in_use:['ok','en service']};
+  const [c,t]=map[flag]||['loss',flag]; return `<span class="b ${c}">${esc(t)}</span>`;
+}
+// Icône « son de sirène » (lecture seule) : cloche si ça sonne, sourdine si muet.
+// Continu vs intermittent : même cloche, nuancée par un indicateur discret « ~ ».
+function sirenBadge(mode){
+  const map={
+    continu:     {ic:'🔔', sfx:'',  t:'Sirène : continu'},
+    intermittent:{ic:'🔔', sfx:'~', t:'Sirène : intermittent'},
+    muet:        {ic:'🔕', sfx:'',  t:'Sirène : muet'}
+  };
+  const m=map[mode]; if(!m) return '';
+  const sfx=m.sfx?`<span class="sfx">${m.sfx}</span>`:'';
+  return `<span class="siren-ic" title="${m.t} (réglable au clavier de la centrale)">${m.ic}${sfx}</span>`;
+}
+function zoneBadges(z){
+  const flags = z.flags.length?z.flags:(z.in_use?['in_use']:[]);
+  const html = flags.map(badge).join('');
+  return html || '<span class="muted" style="font-size:12px">—</span>';
+}
+function zoneCard(z){
+  const ph = z.panel_name?`centrale : ${z.panel_name}`:'nom / localisation';
+  const kb = z.kind?`<span class="b kind">${esc(KINDS[z.kind]||z.kind)}</span>`:'';
+  return `<div class="zone ${z.alarm?'alarm':''}" data-num="${z.num}">
+    <div class="row"><span class="znum">ZONE ${String(z.num).padStart(2,'0')}</span><span class="kindbox">${kb}</span><span class="badges">${zoneBadges(z)}</span><span class="sirenbox">${sirenBadge(z.siren_mode)}</span></div>
+    <input data-f="name" data-num="${z.num}" value="${esc(z.name)}" data-saved="${esc(z.name)}" placeholder="${esc(ph)}">
+    <span class="save" id="save-${z.num}">enregistré ✓</span>
+    <div class="sync" id="sync-${z.num}">${syncLine(z)}</div>
+  </div>`;
+}
+// Synchronisation du nom vers la centrale (cf server/name_sync.py) : état affiché
+// sous le champ, bouton d'envoi en cas d'écart, rappel de la limite de 16 octets.
+const PANEL_NAME_MAX = 16;
+const normName = s => String(s ?? '').split(/\s+/).filter(Boolean).join(' ');
+function syncLine(z){
+  const cut = z.panel_name_target && z.panel_name_target !== normName(z.name)
+    ? ` · <span>${PANEL_NAME_MAX} caractères max : « ${esc(z.panel_name_target)} »</span>` : '';
+  switch(z.name_sync){
+    case 'synced':  return `<span class="ok">✓ centrale</span>${cut}`;
+    case 'syncing': return `<span>⏳ écriture dans la centrale…</span>${cut}`;
+    case 'differs':
+      if(!lastState || !lastState.connected)
+        return `<span class="warn">⚠ centrale déconnectée : à synchroniser</span>${cut}`;
+      return `<span class="warn">⚠ centrale : « ${esc(z.panel_name || '—')} »</span>`
+        + `<button class="syncbtn" data-num="${z.num}">Envoyer vers la centrale</button>${cut}`;
+    default: return '';
+  }
+}
+function typingHint(inp){
+  const bytes = new TextEncoder().encode(normName(inp.value)).length;
+  const box = $('#sync-'+inp.dataset.num);
+  if(box && bytes > PANEL_NAME_MAX)
+    box.innerHTML = `<span class="warn">${bytes}/${PANEL_NAME_MAX} : sera raccourci dans la centrale</span>`;
+}
+
+function render(st){
+  if(!st) return; lastState=st;
+  // header
+  $('#conn').innerHTML = `<span class="dot" style="background:${st.connected?'var(--ok)':'var(--alarm)'}"></span>${st.connected?'Connectée':'Déconnectée'}`;
+  $('#clock').textContent = '🕑 '+fmtTime(st.panel_time);
+  // accueil
+  const S = st.alarm_status||''; const fr = st.alarm_status_fr||'—';
+  const bs=$('#bigstate'); bs.textContent=fr;
+  bs.className='bigstate '+(/ARM/.test(S)&&!/STAY/.test(S)?'armed':/STAY/.test(S)?'stay':/DISARM/.test(S)?'disarmed':'');
+  $('#substate').textContent = st.connected?('Centrale connectée'):'Centrale déconnectée';
+  const zs=st.zones||[];
+  const alarmZones=zs.filter(z=>z.alarm);
+  const nFault=zs.filter(z=>z.abnormal&&!z.alarm).length;
+  $('#kZones').textContent=zs.length; $('#kAlarm').textContent=alarmZones.length; $('#kFault').textContent=nFault;
+  // bannière d'alarme en accueil : zone(s) concernée(s)
+  const ab=$('#alarmBanner');
+  if(alarmZones.length){
+    const list=alarmZones.map(z=>'Zone '+String(z.num).padStart(2,'0')+(z.name?(' · '+esc(z.name)):'')).join('<br>');
+    ab.innerHTML=`<div class="t">🚨 Alarme en cours</div><div class="zlist">${list}</div>`;
+    ab.classList.add('show');
+  } else { ab.classList.remove('show'); ab.innerHTML=''; }
+  renderSiren(st);
+  // infos (réglages)
+  $('#iConn').textContent = st.connected?'Connectée':'Déconnectée';
+  $('#iTime').textContent = fmtTime(st.panel_time);
+  $('#iTotal').textContent = st.total_zones!=null?st.total_zones:'—';
+  renderTemp(st);
+  if(!settingsFocused()){
+    if(st.in_delay!=null) $('#inDelay').value=settleSetting('in_delay', st.in_delay);
+    if(st.out_delay!=null) $('#outDelay').value=settleSetting('out_delay', st.out_delay);
+    if(st.siren_seconds!=null) $('#alarmTime').value=settleSetting('siren_seconds', st.siren_seconds);
+  }
+  // zones
+  let zones=zs.slice();
+  if(walktest) zones.sort((a,b)=>(b.alarm-a.alarm)||(a.num-b.num));
+  $('#zcount').textContent=`(${zones.length})`;
+  const host=$('#zones');
+  const want=zones.map(z=>z.num).join(',');
+  if(host.dataset.order!==want){
+    host.dataset.order=want; host.innerHTML=zones.map(zoneCard).join(''); wireZones();
+  } else {
+    zones.forEach(z=>{
+      const el=host.querySelector(`.zone[data-num="${z.num}"]`); if(!el) return;
+      el.classList.toggle('alarm',z.alarm);
+      el.querySelector('.badges').innerHTML=zoneBadges(z);
+      const sbox=el.querySelector('.sirenbox'); if(sbox) sbox.innerHTML=sirenBadge(z.siren_mode);
+      const inp=el.querySelector('input[data-f="name"]');
+      if(inp && !editing.has(z.num+':name')){
+        if(inp.value!==(z.name||'')) inp.value=z.name||'';
+        inp.dataset.saved=z.name||'';
+        const box=el.querySelector('.sync'); const want=syncLine(z);
+        if(box && box.innerHTML!==want) box.innerHTML=want;
+      }
+      const kindbox=el.querySelector('.kindbox');
+      const wantK=z.kind?`<span class="b kind">${esc(KINDS[z.kind]||z.kind)}</span>`:'';
+      if(kindbox && kindbox.innerHTML!==wantK) kindbox.innerHTML=wantK;
+    });
+  }
+  // historique
+  const ev=$('#events');
+  if(st.events&&st.events.length){
+    ev.innerHTML=st.events.map(e=>`<div class="evt"><span class="t">${esc(evtTime(e))}</span>
+      <span class="z">${evtZone(e)}</span><span>${esc(e.label||e.cid||'')}</span></div>`).join('');
+  } else { ev.innerHTML='<div class="muted">Aucun événement.</div>'; }
+}
+
+function renderSiren(st){
+  const el=$('#sirenState'), s=st.siren_seconds;
+  if(s==null){ el.textContent='durée inconnue'; return; }
+  el.innerHTML = s===0 ? '<b style="color:var(--alarm)">COUPÉE</b>'
+                       : '<b style="color:var(--ok)">'+s+' s</b>';
+}
+// Zone d'un événement : « Z3 » suivi de son nom actuel (appli, sinon centrale).
+function evtZone(e){
+  const z = String(e.zone ?? '');
+  if(!z || /^0+$/.test(z)) return '';
+  const num = /^\d+$/.test(z) ? String(parseInt(z, 10)) : z;
+  return 'Z' + esc(num) + (e.zone_name ? '<span class="zn"> ' + esc(e.zone_name) + '</span>' : '');
+}
+function evtTime(e){
+  // Heure centrale si dispo, sinon horodatage serveur de réception (rts, epoch s).
+  if(e.time) return fmtTime(e.time);
+  if(e.rts){ const d=new Date(e.rts*1000);
+    const p=n=>String(n).padStart(2,'0');
+    return `${p(d.getDate())}/${p(d.getMonth()+1)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+  return '—';
+}
+function fmtClock(epoch){
+  const d=new Date(epoch*1000), p=n=>String(n).padStart(2,'0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function fmtDateTime(epoch){
+  const d=new Date(epoch*1000), p=n=>String(n).padStart(2,'0');
+  return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} à ${fmtClock(epoch)}`;
+}
+function fmtTime(t){
+  if(!t) return '—';
+  // format centrale : AAAA.MM.JJ.HH.MM.SS -> JJ/MM HH:MM:SS
+  const m=String(t).match(/(\d{4})\.(\d{2})\.(\d{2})\.(\d{2})\.(\d{2})\.(\d{2})/);
+  if(m) return `${m[3]}/${m[2]} ${m[4]}:${m[5]}:${m[6]}`;
+  return t;
+}
+function settingsFocused(){ const a=document.activeElement; return a&&['inDelay','outDelay','alarmTime'].includes(a.id); }
+
+/* ---------- Édition zones ---------- */
+function wireZones(){
+  $$('#zones input').forEach(inp=>{
+    const key=inp.dataset.num+':'+inp.dataset.f;
+    inp.addEventListener('focus',()=>editing.add(key));
+    inp.addEventListener('input',()=>typingHint(inp));
+    inp.addEventListener('blur',()=>{editing.delete(key);saveZone(inp);});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();});
+  });
+}
+async function saveZone(inp){
+  const num=inp.dataset.num;
+  // Rien n'a changé : on n'enregistre pas (et surtout on n'écrit pas dans la centrale).
+  if(normName(inp.value)===normName(inp.dataset.saved)) return;
+  try{
+    const row=await postJSON('/api/zones/'+num,{[inp.dataset.f]:inp.value});
+    inp.dataset.saved=row.name; flash(num); tick();
+  }catch(e){
+    const box=$('#sync-'+num); if(box) box.innerHTML=`<span class="warn">Non enregistré : ${esc(e.message)}</span>`;
+  }
+}
+// Bouton « Envoyer vers la centrale » (délégation : les cartes sont redessinées).
+$('#zones').addEventListener('click', async e=>{
+  const b=e.target.closest('.syncbtn'); if(!b) return;
+  b.disabled=true;
+  try{ await postJSON('/api/zones/'+b.dataset.num+'/panel_name',{}); tick(); }
+  catch(err){ alert('Échec : '+err.message); b.disabled=false; }
+});
+function flash(num){ const s=$('#save-'+num); if(s){s.classList.add('show');setTimeout(()=>s.classList.remove('show'),1300);} }
+
+/* ---------- Boucle ---------- */
+async function tick(){
+  try{ const r=await fetch('/api/state'); if(r.status===401) return toLogin(); render(await r.json()); }
+  catch(e){ $('#conn').innerHTML='<span class="dot" style="background:var(--alarm)"></span>serveur injoignable'; }
+}
+tick(); setInterval(tick, 1500);
+// Lecture auto de la température quelques secondes après l'ouverture de l'appli
+// (le temps que le lien centrale soit prêt). Lecture ponctuelle, pas de boucle.
+setTimeout(()=>{ fetch('/api/temperature/read',{method:'POST'}).catch(()=>{}); }, 3000);
+
+/* ---------- Compte connecté ---------- */
+(async function showAccount(){
+  try{
+    const me = await (await fetch('/api/me')).json();
+    if(!me.name) return;                    // accès local sans compte : rien à afficher
+    $('#iUser').textContent = me.name; $('#account').hidden = false;
+  }catch(e){}
+})();
+$('#logout').onclick = async () => {
+  try{ await postJSON('/api/logout', {}); }catch(e){}
+  location.href='/login';
+};
+</script>
+</body>
+</html>

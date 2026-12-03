@@ -1,0 +1,6 @@
+# Développement / CI : serveur + outils de test.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.28.1
+quickjs==1.19.4        # tests du JavaScript de l'interface (tests/test_web.py)
+ruff==0.17.6           # contrôle statique : code mort, noms indéfinis (ruff.toml)

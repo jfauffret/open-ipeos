@@ -1,0 +1,40 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Serveur IPEOS (http://localhost:8080)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "server.app",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "env": {
+        "IPEOS_PANEL_PORT": "18034",
+        "IPEOS_WEB_PORT": "8080",
+        "PYTHONUNBUFFERED": "1"
+      },
+      // IPEOS_CENTRAL_ID et réglages locaux : fichier .env (non commité, cf .env.example)
+      "envFile": "${workspaceFolder}/.env"
+    },
+    {
+      "name": "Tests du protocole (pytest)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["tests", "-v"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Fichier Python courant",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "env": { "PYTHONPATH": "${workspaceFolder}" }
+    }
+  ]
+}

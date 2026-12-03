@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.sqlite
+*.db
+*.pcap
+.env
+*.bin
+.coverage
+
+# Libellés de zones propres à l'installation (modèle : server/zones_seed.example.json)
+server/zones_seed.json

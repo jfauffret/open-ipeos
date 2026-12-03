@@ -1,0 +1,36 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Créer le venv + installer les dépendances",
+      "type": "shell",
+      "command": "python3 -m venv .venv && .venv/bin/pip install -U pip && .venv/bin/pip install -r requirements-dev.txt",
+      "problemMatcher": []
+    },
+    {
+      "label": "Lancer le serveur IPEOS",
+      "type": "shell",
+      "command": "set -a; [ -f .env ] && . ./.env; set +a; ${workspaceFolder}/.venv/bin/python -m server.app",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": { "PYTHONUNBUFFERED": "1" }
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "Ouvrir l'interface web",
+      "type": "shell",
+      "command": "xdg-open http://localhost:8080",
+      "problemMatcher": []
+    },
+    {
+      "label": "Lancer les tests",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python -m pytest tests -v",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}
