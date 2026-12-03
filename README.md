@@ -10,6 +10,12 @@ This project gives you back **full local control** of the panel, without the def
 or cloud, by reverse-engineering its protocol (OEM **Meian**, "iAlarm" protocol over
 TCP port 18034, XOR-encrypted XML).
 
+| Alarm in progress | Zones | History | Settings (dark theme) |
+|---|---|---|---|
+| ![Home screen during an alarm](docs/screenshots/alarm-clair.png) | ![Zones](docs/screenshots/zones-clair.png) | ![Event history](docs/screenshots/history-clair.png) | ![Settings, dark theme](docs/screenshots/settings-sombre.png) |
+
+<sub>Screenshots taken with the simulated panel (`tools/fake_panel.py`), fictional zones.</sub>
+
 > ⚠️ **Independent project, not affiliated** with Atlantic'S, LM2 Group or Meian. Brand
 > names are only used to state compatibility. An alarm protects property and people: this
 > software comes **with no warranty whatsoever** (see [LICENSE](LICENSE)); use it at your
@@ -116,6 +122,16 @@ Three dependency files, with pinned versions:
 
 Run every command from the repository root. Variables are described in
 [Configuration](#configuration).
+
+### 0. Try it without a panel
+
+`tools/fake_panel.py` simulates a panel with fictional zones (see
+[CONTRIBUTING.md](CONTRIBUTING.md)):
+
+```bash
+IPEOS_CENTRAL_ID=DEMO000001 IPEOS_DB=/tmp/demo.db .venv/bin/python -m server.app   # terminal 1
+.venv/bin/python tools/fake_panel.py                                              # terminal 2
+```
 
 ### 1. First run (on the machine itself)
 
@@ -583,7 +599,8 @@ In normal operation the panel **does not listen**: **it calls** the server (the 
 in "IP serveur Appli"). The server therefore plays the role of the old cloud.
 `ipeos/connector.py` listens on 18034, checks the announced Id, pairs the panel on each
 (re)connection, keeps the link alive and continuously refreshes state and zones; the web
-page reads this cache through the API.
+page reads this cache through the API. The protocol is described in
+[docs/protocol.md](docs/protocol.md).
 
 ## Repository layout
 
@@ -603,10 +620,18 @@ server/zones_seed.example.json  zone label template; copy to zones_seed.json
 web/index.html          responsive web interface (status, zones, history, settings)
 web/login.html          login page
 tests/                  tests (protocol, connector, database, accounts, API, sync, JavaScript)
+tools/fake_panel.py     simulated panel, to develop and test without hardware
 tools/                  one-off reverse-engineering and admin scripts
+docs/protocol.md        the Meian / iAlarm protocol as implemented
 docs/architecture.md    target architecture (French)
+docs/screenshots/       screenshots used in this README
 ruff.toml               static checks (dead code, undefined names)
 ```
+
+## Contributing
+
+Bug reports, compatibility reports for other panels and pull requests are welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Disclaimer
 

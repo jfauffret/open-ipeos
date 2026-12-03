@@ -1,0 +1,47 @@
+name: Compatibility report / Rapport de compatibilité
+description: You tried open-ipeos with your panel (even if it failed). Vous avez essayé avec votre centrale (même en cas d'échec).
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Reports from other Meian / iAlarm panels help a lot. Merci ! Les retours d'autres centrales Meian / iAlarm aident beaucoup.
+        ⚠️ Mask your panel Id (also inside `<Id>` of pairing frames), IPs and zone names. Masquez l'Id de la centrale, les IP et les noms de zones.
+  - type: input
+    id: model
+    attributes:
+      label: Brand and model / Marque et modèle
+      placeholder: Atlantic'S IPEOS, Meian ST-…, …
+    validations:
+      required: true
+  - type: input
+    id: devinfo
+    attributes:
+      label: DevType / DevVersion announced at pairing / annoncés à l'appairage
+      description: Visible in `/api/debug/frames?contains=Pair` (mask the Id).
+  - type: dropdown
+    id: pairing
+    attributes:
+      label: Pairing with the server / Appairage avec le serveur
+      options:
+        - Works / Fonctionne
+        - Panel never connects / La centrale ne se connecte jamais
+        - Connects but pairing refused or drops / Se connecte mais refus ou coupure
+    validations:
+      required: true
+  - type: checkboxes
+    id: features
+    attributes:
+      label: What works / Ce qui fonctionne
+      options:
+        - label: Arm / partial / disarm — Armer / partiel / désarmer
+        - label: Zone states (GetByWay) — États des zones
+        - label: Zone names and types (GetZone) — Noms et types de zones
+        - label: Zone name written to the panel — Nom écrit dans la centrale
+        - label: Delays and siren duration (GetSys / SetSys) — Tempos et durée de sirène
+        - label: Temperature — Température
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes, masked frames / Remarques, trames masquées
+      render: text
