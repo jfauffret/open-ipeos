@@ -1,7 +1,7 @@
 # Architecture — serveur IPEOS
 
 Ce document décrit le serveur **tel qu'il est** (branche `main`). Le guide d'utilisation
-(installation, lancement, comptes, API) est dans le [README](../README.md).
+(installation, lancement, comptes, API) est dans le [README](../README.fr.md).
 
 ## 1. Vue d'ensemble
 
