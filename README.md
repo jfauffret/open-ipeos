@@ -294,17 +294,17 @@ attente pour être envoyé plus tard (seul le nom local est enregistré, cf. plu
 > l'interface accessible à tout le réseau, en continu.
 
 Exemple avec un utilisateur de service `ipeos` (sans mot de passe ni shell) dont le
-dossier personnel est `/opt/ipeos-server` ; `git clone` y crée le sous-dossier
-`ipeos-server`, qui contient le dépôt et son venv :
+dossier personnel est `/opt/open-ipeos` ; `git clone` y crée le sous-dossier
+`open-ipeos`, qui contient le dépôt et son venv :
 
 ```bash
-sudo useradd --system --create-home --home-dir /opt/ipeos-server --shell /usr/sbin/nologin ipeos
-sudo -u ipeos sh -c 'cd /opt/ipeos-server && git clone <url-du-dépôt> ipeos-server \
-     && cd ipeos-server && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt'
+sudo useradd --system --create-home --home-dir /opt/open-ipeos --shell /usr/sbin/nologin ipeos
+sudo -u ipeos sh -c 'cd /opt/open-ipeos && git clone https://github.com/jfauffret/open-ipeos.git \
+     && cd open-ipeos && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt'
 ```
 
 ```ini
-# /etc/systemd/system/ipeos-server.service
+# /etc/systemd/system/open-ipeos.service
 [Unit]
 Description=Serveur IPEOS (centrale d'alarme)
 After=network-online.target
@@ -312,12 +312,12 @@ Wants=network-online.target
 
 [Service]
 User=ipeos
-WorkingDirectory=/opt/ipeos-server/ipeos-server
-EnvironmentFile=/etc/ipeos-server.env
-ExecStart=/opt/ipeos-server/ipeos-server/.venv/bin/python -m server.app
+WorkingDirectory=/opt/open-ipeos/open-ipeos
+EnvironmentFile=/etc/open-ipeos.env
+ExecStart=/opt/open-ipeos/open-ipeos/.venv/bin/python -m server.app
 Restart=always
 RestartSec=5
-StateDirectory=ipeos-server
+StateDirectory=open-ipeos
 UMask=0077
 
 [Install]
@@ -325,39 +325,39 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-# /etc/ipeos-server.env  (mêmes variables que .env, sans « export »)
+# /etc/open-ipeos.env  (mêmes variables que .env, sans « export »)
 IPEOS_CENTRAL_ID=VOTRE_ID
 IPEOS_PANEL_IPS=192.168.1.50
 IPEOS_WEB_HOST=0.0.0.0
-IPEOS_DB=/var/lib/ipeos-server/ipeos.db
+IPEOS_DB=/var/lib/open-ipeos/ipeos.db
 # alias de la VM dans /etc/hosts du PC (sinon 400) ; pas de commentaire en fin de ligne,
 # systemd l'inclurait dans la valeur
 IPEOS_ALLOWED_HOSTS=ipeos-vm
 IPEOS_ALERT_URL=https://ntfy.sh/ipeos-maison-7f3k9q
 ```
 
-`sudo chmod 600 /etc/ipeos-server.env` : il contient l'Id de la centrale.
+`sudo chmod 600 /etc/open-ipeos.env` : il contient l'Id de la centrale.
 
 Créer les comptes **dans la même base que le service**, avant son premier démarrage (sans
 compte, il refuse de démarrer avec `IPEOS_WEB_HOST=0.0.0.0`) :
 
 ```bash
-sudo install -d -o ipeos -g ipeos /var/lib/ipeos-server
-sudo -u ipeos sh -c 'cd /opt/ipeos-server/ipeos-server && IPEOS_DB=/var/lib/ipeos-server/ipeos.db \
+sudo install -d -o ipeos -g ipeos /var/lib/open-ipeos
+sudo -u ipeos sh -c 'cd /opt/open-ipeos/open-ipeos && IPEOS_DB=/var/lib/open-ipeos/ipeos.db \
      .venv/bin/python -m server.accounts add Sam'
 ```
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now ipeos-server
-journalctl -u ipeos-server -f          # suivre les logs
+sudo systemctl enable --now open-ipeos
+journalctl -u open-ipeos -f          # suivre les logs
 ```
 
 Après une modification du fichier `.service` : `sudo systemctl daemon-reload` puis
-`sudo systemctl restart ipeos-server`. Enfin, régler « IP serveur Appli » de la centrale
+`sudo systemctl restart open-ipeos`. Enfin, régler « IP serveur Appli » de la centrale
 sur l'IP de la VM, port 18034 : `journalctl` doit montrer l'appairage.
 
-`StateDirectory` crée `/var/lib/ipeos-server` pour la base, hors du dépôt : un `git pull`
+`StateDirectory` crée `/var/lib/open-ipeos` pour la base, hors du dépôt : un `git pull`
 ne la touche pas. Les ports 18034 et 8080 sont au-dessus de 1024 : pas besoin de root.
 
 ### 7. Lancer les tests et le contrôle statique
@@ -552,7 +552,7 @@ Avant de mettre le serveur en service :
 ## Avec VS Code
 
 ```bash
-code ipeos-server.code-workspace
+code open-ipeos.code-workspace
 ```
 
 1. Installer les extensions recommandées (VS Code le propose à l'ouverture).

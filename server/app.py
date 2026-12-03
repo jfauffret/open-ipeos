@@ -3,7 +3,7 @@ API web IPEOS (FastAPI) : expose l'état de la centrale et les zones, permet de
 nommer/localiser chaque zone, et sert l'interface web (carte des zones + walk test).
 
 Lancement :
-    cd ipeos-server
+    cd open-ipeos
     pip install -r requirements.txt
     IPEOS_CENTRAL_ID=<id de la centrale> python -m server.app
     (puis ouvrir http://localhost:8080 ; la centrale doit pointer son
