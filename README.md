@@ -55,7 +55,7 @@ sur TCP port 18034, XML chiffré par XOR).
 - **Diagnostic** du lien en clair : `/api/debug/link`.
 - **Sécurité** : audit OWASP Top 10 fait et corrigé.
 - **Service permanent** dans une VM Ubuntu sur la Freebox (systemd, cf.
-  [exemple 7](#7-service-permanent-sur-la-vm-systemd)).
+  [exemple 6](#6-service-permanent-sur-la-vm-systemd)).
 - **Accès depuis le téléphone hors de la maison** par le VPN WireGuard de la Freebox (un
   utilisateur WireGuard par téléphone), testé en 4G.
 
@@ -234,7 +234,7 @@ IPEOS_CENTRAL_ID=VOTRE_ID IPEOS_LOG_LEVEL=DEBUG .venv/bin/python -m server.app
 
 Dans un autre terminal, le verdict du lien et les dernières trames échangées. Dès qu'un
 compte existe, toute l'API exige une session (sinon : `{"error":"connexion requise"}`) :
-l'ouvrir une fois comme au [§ 6](#6-piloter-depuis-la-ligne-de-commande), puis passer le
+l'ouvrir une fois comme au [§ 5](#5-piloter-depuis-la-ligne-de-commande), puis passer le
 cookie avec `-b` :
 
 ```bash
@@ -253,20 +253,7 @@ Ce que veut dire `verdict` :
 | `DÉCONNECTÉ : appairage refusé, Id annoncé '…'` | Une centrale s'est connectée avec un autre Id | Corriger `IPEOS_CENTRAL_ID` avec l'Id affiché, si c'est bien votre centrale |
 | `PROBLÈME : aucune réponse de la centrale depuis plus de 30s` | Connectée mais muette | Redémarrer le serveur ; si ça persiste, redémarrer la centrale |
 
-### 5. Tester le rebouclage du numéro de séquence
-
-Le numéro de séquence des commandes repasse de 9999 à 1 après environ 1h20 de
-fonctionnement. Pour vérifier en une minute que la centrale l'accepte :
-
-```bash
-IPEOS_CENTRAL_ID=VOTRE_ID IPEOS_SEQ_START=9980 .venv/bin/python -m server.app
-```
-
-Une fois la centrale reconnectée, `/api/debug/link` doit afficher
-`OK : la centrale répond, rebouclage 9999 -> 1 validé`. Relancer ensuite sans
-`IPEOS_SEQ_START`. (Validé sur une vraie centrale.)
-
-### 6. Piloter depuis la ligne de commande
+### 5. Piloter depuis la ligne de commande
 
 Dès qu'un compte existe, ouvrir d'abord une session ; `curl` garde le cookie dans
 `~/.ipeos-cookie` (`-c` pour l'enregistrer, `-b` pour le renvoyer). La session dure
@@ -301,7 +288,7 @@ curl -s -b ~/.ipeos-cookie -X POST http://localhost:8080/api/zones/12/type -H 'C
 Les écritures répondent **503** quand la centrale n'est pas connectée : rien n'est mis en
 attente pour être envoyé plus tard (seul le nom local est enregistré, cf. plus bas).
 
-### 7. Service permanent sur la VM (systemd)
+### 6. Service permanent sur la VM (systemd)
 
 > ⚠️ Lire d'abord [Avant la production](#avant-la-production) : un service permanent rend
 > l'interface accessible à tout le réseau, en continu.
@@ -373,7 +360,7 @@ sur l'IP de la VM, port 18034 : `journalctl` doit montrer l'appairage.
 `StateDirectory` crée `/var/lib/ipeos-server` pour la base, hors du dépôt : un `git pull`
 ne la touche pas. Les ports 18034 et 8080 sont au-dessus de 1024 : pas besoin de root.
 
-### 8. Lancer les tests et le contrôle statique
+### 7. Lancer les tests et le contrôle statique
 
 ```bash
 .venv/bin/pip install -r requirements-dev.txt
@@ -503,7 +490,7 @@ Toutes les variables sont lues dans `server/config.py`.
 | `IPEOS_SMS_EVENTS` | `alarme` | Événements envoyés en SMS (mêmes catégories que `IPEOS_NOTIFY_EVENTS`) |
 | `IPEOS_LOG_LEVEL` | `INFO` | Niveau des logs (`DEBUG`, `INFO`, `WARNING`…) |
 | `IPEOS_MAX_ZONE` | `12` | Les zones libres au-delà de ce numéro sont masquées |
-| `IPEOS_SEQ_START` | `10` | Diagnostic uniquement : n° de séquence de départ (cf. exemple 5) |
+| `IPEOS_SEQ_START` | `10` | Diagnostic uniquement : n° de séquence de départ (ex. `9980` pour vérifier en une minute, dans `/api/debug/link`, que la centrale accepte le passage de 9999 à 1) |
 
 Une seule instance peut écouter sur le port de la centrale, et la centrale n'appelle qu'une
 adresse : pour un second serveur de test, changer `IPEOS_PANEL_PORT`, `IPEOS_WEB_PORT` et
