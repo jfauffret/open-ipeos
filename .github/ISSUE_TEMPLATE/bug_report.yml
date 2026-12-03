@@ -1,0 +1,43 @@
+name: Bug report / Signaler un bug
+description: Something does not work as expected. Quelque chose ne marche pas comme prévu.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **Mask personal data** before pasting anything: panel Id, IP addresses, Wi-Fi names, zone names, ntfy topics, keys, passwords.
+        ⚠️ **Masquez vos données personnelles** avant de coller quoi que ce soit : Id de centrale, IP, Wi-Fi, noms de zones, sujets ntfy, clés, mots de passe.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Que s'est-il passé ?
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: open-ipeos version or commit / Version ou commit
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: panel
+    attributes:
+      label: Panel model / Modèle de centrale
+      placeholder: Atlantic'S IPEOS, fake panel, Meian …
+  - type: textarea
+    id: link
+    attributes:
+      label: Output of /api/debug/link / Sortie de /api/debug/link
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server logs (masked) / Logs du serveur (masqués)
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: OS and Python version / OS et version de Python
+      placeholder: Ubuntu 24.04, Python 3.12

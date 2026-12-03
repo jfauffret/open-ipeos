@@ -9,6 +9,12 @@ Ce projet redonne le **contrôle local complet** de la centrale, sans l'applicat
 cloud disparus, par rétro-ingénierie du protocole (OEM **Meian**, protocole « iAlarm »
 sur TCP port 18034, XML chiffré par XOR).
 
+| Alarme en cours | Zones | Historique | Réglages (thème sombre) |
+|---|---|---|---|
+| ![Accueil pendant une alarme](docs/screenshots/alarm-clair.png) | ![Zones](docs/screenshots/zones-clair.png) | ![Historique](docs/screenshots/history-clair.png) | ![Réglages, thème sombre](docs/screenshots/settings-sombre.png) |
+
+<sub>Captures prises avec la centrale simulée (`tools/fake_panel.py`), zones fictives.</sub>
+
 > ⚠️ **Projet indépendant, non affilié** à Atlantic'S, LM2 Group ou Meian. Les noms de
 > marque ne servent qu'à indiquer la compatibilité. Une alarme protège des biens et des
 > personnes : ce logiciel est fourni **sans aucune garantie** (cf. [LICENSE](LICENSE)),
@@ -116,6 +122,16 @@ Trois fichiers de dépendances, aux versions épinglées :
 
 Toutes les commandes se lancent depuis la racine du dépôt. Les variables sont décrites dans
 [Configuration](#configuration).
+
+### 0. Essayer sans centrale
+
+`tools/fake_panel.py` simule une centrale avec des zones fictives (cf.
+[CONTRIBUTING.md](CONTRIBUTING.md)) :
+
+```bash
+IPEOS_CENTRAL_ID=DEMO000001 IPEOS_DB=/tmp/demo.db .venv/bin/python -m server.app   # terminal 1
+.venv/bin/python tools/fake_panel.py                                              # terminal 2
+```
 
 ### 1. Premier lancement (sur la machine elle-même)
 
@@ -586,7 +602,8 @@ En fonctionnement normal la centrale **n'écoute pas** : c'est **elle qui appell
 serveur (celui qu'on pointe via « IP serveur Appli »). Le serveur joue donc le rôle de
 l'ancien cloud. `ipeos/connector.py` écoute sur 18034, vérifie l'Id annoncé, appaire la
 centrale à chaque (re)connexion, maintient le lien et rafraîchit en continu l'état et les
-zones ; la page web lit ce cache via l'API.
+zones ; la page web lit ce cache via l'API. Le protocole est décrit (en anglais) dans
+[docs/protocol.md](docs/protocol.md).
 
 ## Arborescence
 
@@ -606,10 +623,18 @@ server/zones_seed.example.json  modèle de libellés de zones ; copier en zones_
 web/index.html          interface web responsive (état, zones, historique, réglages)
 web/login.html          page de connexion
 tests/                  tests (protocole, connecteur, base, comptes, API, synchro, JavaScript)
+tools/fake_panel.py     centrale simulée, pour développer et tester sans matériel
 tools/                  scripts de rétro-ingénierie et d'administration ponctuelle
+docs/protocol.md        le protocole Meian / iAlarm tel qu'implémenté (en anglais)
 docs/architecture.md    architecture cible
+docs/screenshots/       captures d'écran du README
 ruff.toml               contrôle statique (code mort, noms indéfinis)
 ```
+
+## Contribuer
+
+Signalements de bugs, rapports de compatibilité avec d'autres centrales et pull requests
+sont bienvenus : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Avertissement
 
