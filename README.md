@@ -59,13 +59,6 @@ sur TCP port 18034, XML chiffré par XOR).
 - **Accès depuis le téléphone hors de la maison** par le VPN WireGuard de la Freebox (un
   utilisateur WireGuard par téléphone), testé en 4G.
 
-### Reste à faire
-
-- **Notifications d'événements** sur le téléphone (armement, désarmement, intrusion), en
-  priorité quand la **sirène se déclenche**.
-- **Associer les télécommandes** à des personnes, pour savoir **qui** arme ou désarme avec
-  sa télécommande (à vérifier : ce que la centrale remonte à l'appui).
-
 ### Non supporté pour l'instant
 
 Le serveur ne sait pas encore faire ce qui suit ; ces réglages se font au clavier de la
@@ -75,6 +68,10 @@ centrale :
   [Noms et types de zone](#noms-et-types-de-zone)).
 - Ajout / suppression de détecteurs (`GetSensor` liste déjà leurs codes radio).
 - Réglages GSM.
+- **Associer les télécommandes** à des personnes (savoir qui arme ou désarme avec sa
+  télécommande) : `GetRemote` liste bien les codes radio des télécommandes, mais la
+  centrale ne transmet pas laquelle a servi. Seules les actions faites depuis l'appli sont
+  attribuées (nom du compte).
 
 Choix d'installation, sans intention de le faire :
 
