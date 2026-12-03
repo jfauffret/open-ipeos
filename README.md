@@ -53,21 +53,11 @@ sur TCP port 18034, XML chiffré par XOR).
   En plus, **SMS gratuits Free Mobile** (alarmes seulement par défaut) vers chaque ligne
   de la famille. Bouton de test dans Réglages.
 - **Diagnostic** du lien en clair : `/api/debug/link`.
-- **Sécurité** : audit OWASP Top 10 fait (correctifs dans la PR #17).
+- **Sécurité** : audit OWASP Top 10 fait et corrigé.
 - **Service permanent** dans une VM Ubuntu sur la Freebox (systemd, cf.
-  [exemple 7](#7-service-permanent-sur-la-vm-systemd)), la centrale y est reliée depuis le
-  30/11/2026.
+  [exemple 6](#6-service-permanent-sur-la-vm-systemd)).
 - **Accès depuis le téléphone hors de la maison** par le VPN WireGuard de la Freebox (un
   utilisateur WireGuard par téléphone), testé en 4G.
-- **Armement partiel de nuit** validé sur place le 25/11/2026 (cf.
-  [Armement partiel de nuit](#armement-partiel-de-nuit)).
-
-### Reste à faire
-
-- **Notifications d'événements** sur le téléphone (armement, désarmement, intrusion), en
-  priorité quand la **sirène se déclenche**.
-- **Associer les télécommandes** à des personnes, pour savoir **qui** arme ou désarme avec
-  sa télécommande (à vérifier : ce que la centrale remonte à l'appui).
 
 ### Non supporté pour l'instant
 
@@ -78,6 +68,10 @@ centrale :
   [Noms et types de zone](#noms-et-types-de-zone)).
 - Ajout / suppression de détecteurs (`GetSensor` liste déjà leurs codes radio).
 - Réglages GSM.
+- **Associer les télécommandes** à des personnes (savoir qui arme ou désarme avec sa
+  télécommande) : `GetRemote` liste bien les codes radio des télécommandes, mais la
+  centrale ne transmet pas laquelle a servi. Seules les actions faites depuis l'appli sont
+  attribuées (nom du compte).
 
 Choix d'installation, sans intention de le faire :
 
@@ -240,7 +234,7 @@ IPEOS_CENTRAL_ID=VOTRE_ID IPEOS_LOG_LEVEL=DEBUG .venv/bin/python -m server.app
 
 Dans un autre terminal, le verdict du lien et les dernières trames échangées. Dès qu'un
 compte existe, toute l'API exige une session (sinon : `{"error":"connexion requise"}`) :
-l'ouvrir une fois comme au [§ 6](#6-piloter-depuis-la-ligne-de-commande), puis passer le
+l'ouvrir une fois comme au [§ 5](#5-piloter-depuis-la-ligne-de-commande), puis passer le
 cookie avec `-b` :
 
 ```bash
@@ -259,20 +253,7 @@ Ce que veut dire `verdict` :
 | `DÉCONNECTÉ : appairage refusé, Id annoncé '…'` | Une centrale s'est connectée avec un autre Id | Corriger `IPEOS_CENTRAL_ID` avec l'Id affiché, si c'est bien votre centrale |
 | `PROBLÈME : aucune réponse de la centrale depuis plus de 30s` | Connectée mais muette | Redémarrer le serveur ; si ça persiste, redémarrer la centrale |
 
-### 5. Tester le rebouclage du numéro de séquence
-
-Le numéro de séquence des commandes repasse de 9999 à 1 après environ 1h20 de
-fonctionnement. Pour vérifier en une minute que la centrale l'accepte :
-
-```bash
-IPEOS_CENTRAL_ID=VOTRE_ID IPEOS_SEQ_START=9980 .venv/bin/python -m server.app
-```
-
-Une fois la centrale reconnectée, `/api/debug/link` doit afficher
-`OK : la centrale répond, rebouclage 9999 -> 1 validé`. Relancer ensuite sans
-`IPEOS_SEQ_START`. (Validé sur la vraie centrale le 25/11/2026.)
-
-### 6. Piloter depuis la ligne de commande
+### 5. Piloter depuis la ligne de commande
 
 Dès qu'un compte existe, ouvrir d'abord une session ; `curl` garde le cookie dans
 `~/.ipeos-cookie` (`-c` pour l'enregistrer, `-b` pour le renvoyer). La session dure
@@ -307,23 +288,23 @@ curl -s -b ~/.ipeos-cookie -X POST http://localhost:8080/api/zones/12/type -H 'C
 Les écritures répondent **503** quand la centrale n'est pas connectée : rien n'est mis en
 attente pour être envoyé plus tard (seul le nom local est enregistré, cf. plus bas).
 
-### 7. Service permanent sur la VM (systemd)
+### 6. Service permanent sur la VM (systemd)
 
 > ⚠️ Lire d'abord [Avant la production](#avant-la-production) : un service permanent rend
 > l'interface accessible à tout le réseau, en continu.
 
 Exemple avec un utilisateur de service `ipeos` (sans mot de passe ni shell) dont le
-dossier personnel est `/opt/ipeos-server` ; `git clone` y crée le sous-dossier
-`ipeos-server`, qui contient le dépôt et son venv :
+dossier personnel est `/opt/open-ipeos` ; `git clone` y crée le sous-dossier
+`open-ipeos`, qui contient le dépôt et son venv :
 
 ```bash
-sudo useradd --system --create-home --home-dir /opt/ipeos-server --shell /usr/sbin/nologin ipeos
-sudo -u ipeos sh -c 'cd /opt/ipeos-server && git clone <url-du-dépôt> ipeos-server \
-     && cd ipeos-server && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt'
+sudo useradd --system --create-home --home-dir /opt/open-ipeos --shell /usr/sbin/nologin ipeos
+sudo -u ipeos sh -c 'cd /opt/open-ipeos && git clone https://github.com/jfauffret/open-ipeos.git \
+     && cd open-ipeos && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt'
 ```
 
 ```ini
-# /etc/systemd/system/ipeos-server.service
+# /etc/systemd/system/open-ipeos.service
 [Unit]
 Description=Serveur IPEOS (centrale d'alarme)
 After=network-online.target
@@ -331,12 +312,12 @@ Wants=network-online.target
 
 [Service]
 User=ipeos
-WorkingDirectory=/opt/ipeos-server/ipeos-server
-EnvironmentFile=/etc/ipeos-server.env
-ExecStart=/opt/ipeos-server/ipeos-server/.venv/bin/python -m server.app
+WorkingDirectory=/opt/open-ipeos/open-ipeos
+EnvironmentFile=/etc/open-ipeos.env
+ExecStart=/opt/open-ipeos/open-ipeos/.venv/bin/python -m server.app
 Restart=always
 RestartSec=5
-StateDirectory=ipeos-server
+StateDirectory=open-ipeos
 UMask=0077
 
 [Install]
@@ -344,42 +325,42 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-# /etc/ipeos-server.env  (mêmes variables que .env, sans « export »)
+# /etc/open-ipeos.env  (mêmes variables que .env, sans « export »)
 IPEOS_CENTRAL_ID=VOTRE_ID
 IPEOS_PANEL_IPS=192.168.1.50
 IPEOS_WEB_HOST=0.0.0.0
-IPEOS_DB=/var/lib/ipeos-server/ipeos.db
+IPEOS_DB=/var/lib/open-ipeos/ipeos.db
 # alias de la VM dans /etc/hosts du PC (sinon 400) ; pas de commentaire en fin de ligne,
 # systemd l'inclurait dans la valeur
 IPEOS_ALLOWED_HOSTS=ipeos-vm
 IPEOS_ALERT_URL=https://ntfy.sh/ipeos-maison-7f3k9q
 ```
 
-`sudo chmod 600 /etc/ipeos-server.env` : il contient l'Id de la centrale.
+`sudo chmod 600 /etc/open-ipeos.env` : il contient l'Id de la centrale.
 
 Créer les comptes **dans la même base que le service**, avant son premier démarrage (sans
 compte, il refuse de démarrer avec `IPEOS_WEB_HOST=0.0.0.0`) :
 
 ```bash
-sudo install -d -o ipeos -g ipeos /var/lib/ipeos-server
-sudo -u ipeos sh -c 'cd /opt/ipeos-server/ipeos-server && IPEOS_DB=/var/lib/ipeos-server/ipeos.db \
+sudo install -d -o ipeos -g ipeos /var/lib/open-ipeos
+sudo -u ipeos sh -c 'cd /opt/open-ipeos/open-ipeos && IPEOS_DB=/var/lib/open-ipeos/ipeos.db \
      .venv/bin/python -m server.accounts add Sam'
 ```
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now ipeos-server
-journalctl -u ipeos-server -f          # suivre les logs
+sudo systemctl enable --now open-ipeos
+journalctl -u open-ipeos -f          # suivre les logs
 ```
 
 Après une modification du fichier `.service` : `sudo systemctl daemon-reload` puis
-`sudo systemctl restart ipeos-server`. Enfin, régler « IP serveur Appli » de la centrale
+`sudo systemctl restart open-ipeos`. Enfin, régler « IP serveur Appli » de la centrale
 sur l'IP de la VM, port 18034 : `journalctl` doit montrer l'appairage.
 
-`StateDirectory` crée `/var/lib/ipeos-server` pour la base, hors du dépôt : un `git pull`
+`StateDirectory` crée `/var/lib/open-ipeos` pour la base, hors du dépôt : un `git pull`
 ne la touche pas. Les ports 18034 et 8080 sont au-dessus de 1024 : pas besoin de root.
 
-### 8. Lancer les tests et le contrôle statique
+### 7. Lancer les tests et le contrôle statique
 
 ```bash
 .venv/bin/pip install -r requirements-dev.txt
@@ -477,7 +458,7 @@ avec `curl -s -b ~/.ipeos-cookie http://localhost:8080/api/debug/zone/<n>`, puis
 
 ### Armement partiel de nuit
 
-**Validé sur place le 25/11/2026** : en armement **partiel**, les zones **Intérieure** sont
+**Validé sur une vraie centrale** : en armement **partiel**, les zones **Intérieure** sont
 ignorées et les zones **Périmétrique** restent actives. Les volumétriques en Intérieure
 laissent donc circuler, et l'ouverture d'une porte ou d'une fenêtre déclenche l'alarme.
 
@@ -487,7 +468,7 @@ Essai à refaire après tout changement de type de zone : couper la sirène (�
 garde la trace de chaque déclenchement.
 
 > ⚠️ `<Pos>` de `SetZone` est compté **à partir de 0** (zone 1 → `Pos` 0). Avant le
-> correctif du 25/11/2026, chaque écriture « zone N » modifiait la zone N+1 : en cas de doute
+> correctif de SetZone, chaque écriture « zone N » modifiait la zone N+1 : en cas de doute
 > sur une ancienne installation, vérifier types et sons au clavier.
 
 ## Configuration
@@ -509,7 +490,7 @@ Toutes les variables sont lues dans `server/config.py`.
 | `IPEOS_SMS_EVENTS` | `alarme` | Événements envoyés en SMS (mêmes catégories que `IPEOS_NOTIFY_EVENTS`) |
 | `IPEOS_LOG_LEVEL` | `INFO` | Niveau des logs (`DEBUG`, `INFO`, `WARNING`…) |
 | `IPEOS_MAX_ZONE` | `12` | Les zones libres au-delà de ce numéro sont masquées |
-| `IPEOS_SEQ_START` | `10` | Diagnostic uniquement : n° de séquence de départ (cf. exemple 5) |
+| `IPEOS_SEQ_START` | `10` | Diagnostic uniquement : n° de séquence de départ (ex. `9980` pour vérifier en une minute, dans `/api/debug/link`, que la centrale accepte le passage de 9999 à 1) |
 
 Une seule instance peut écouter sur le port de la centrale, et la centrale n'appelle qu'une
 adresse : pour un second serveur de test, changer `IPEOS_PANEL_PORT`, `IPEOS_WEB_PORT` et
@@ -571,7 +552,7 @@ Avant de mettre le serveur en service :
 ## Avec VS Code
 
 ```bash
-code ipeos-server.code-workspace
+code open-ipeos.code-workspace
 ```
 
 1. Installer les extensions recommandées (VS Code le propose à l'ouverture).

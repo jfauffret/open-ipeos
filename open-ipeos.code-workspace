@@ -1,8 +1,8 @@
 {
-  // Ouvrir avec : code ipeos-server.code-workspace
+  // Ouvrir avec : code open-ipeos.code-workspace
   // Les réglages, lancements et tâches sont dans .vscode/ (valables aussi avec « code . »).
   "folders": [
-    { "name": "ipeos-server", "path": "." }
+    { "name": "open-ipeos", "path": "." }
   ],
   "settings": {
     "window.title": "IPEOS — ${activeEditorShort}${separator}${rootName}"
