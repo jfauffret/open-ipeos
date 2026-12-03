@@ -53,14 +53,11 @@ sur TCP port 18034, XML chiffré par XOR).
   En plus, **SMS gratuits Free Mobile** (alarmes seulement par défaut) vers chaque ligne
   de la famille. Bouton de test dans Réglages.
 - **Diagnostic** du lien en clair : `/api/debug/link`.
-- **Sécurité** : audit OWASP Top 10 fait (correctifs dans la PR #17).
+- **Sécurité** : audit OWASP Top 10 fait et corrigé.
 - **Service permanent** dans une VM Ubuntu sur la Freebox (systemd, cf.
-  [exemple 7](#7-service-permanent-sur-la-vm-systemd)), la centrale y est reliée depuis le
-  30/11/2026.
+  [exemple 7](#7-service-permanent-sur-la-vm-systemd)).
 - **Accès depuis le téléphone hors de la maison** par le VPN WireGuard de la Freebox (un
   utilisateur WireGuard par téléphone), testé en 4G.
-- **Armement partiel de nuit** validé sur place le 25/11/2026 (cf.
-  [Armement partiel de nuit](#armement-partiel-de-nuit)).
 
 ### Reste à faire
 
@@ -270,7 +267,7 @@ IPEOS_CENTRAL_ID=VOTRE_ID IPEOS_SEQ_START=9980 .venv/bin/python -m server.app
 
 Une fois la centrale reconnectée, `/api/debug/link` doit afficher
 `OK : la centrale répond, rebouclage 9999 -> 1 validé`. Relancer ensuite sans
-`IPEOS_SEQ_START`. (Validé sur la vraie centrale le 25/11/2026.)
+`IPEOS_SEQ_START`. (Validé sur une vraie centrale.)
 
 ### 6. Piloter depuis la ligne de commande
 
@@ -477,7 +474,7 @@ avec `curl -s -b ~/.ipeos-cookie http://localhost:8080/api/debug/zone/<n>`, puis
 
 ### Armement partiel de nuit
 
-**Validé sur place le 25/11/2026** : en armement **partiel**, les zones **Intérieure** sont
+**Validé sur une vraie centrale** : en armement **partiel**, les zones **Intérieure** sont
 ignorées et les zones **Périmétrique** restent actives. Les volumétriques en Intérieure
 laissent donc circuler, et l'ouverture d'une porte ou d'une fenêtre déclenche l'alarme.
 
@@ -487,7 +484,7 @@ Essai à refaire après tout changement de type de zone : couper la sirène (�
 garde la trace de chaque déclenchement.
 
 > ⚠️ `<Pos>` de `SetZone` est compté **à partir de 0** (zone 1 → `Pos` 0). Avant le
-> correctif du 25/11/2026, chaque écriture « zone N » modifiait la zone N+1 : en cas de doute
+> correctif de SetZone, chaque écriture « zone N » modifiait la zone N+1 : en cas de doute
 > sur une ancienne installation, vérifier types et sons au clavier.
 
 ## Configuration
